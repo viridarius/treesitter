@@ -10,8 +10,11 @@ and the query / highlight model. Grammars are compiled tables plus, where needed
 
 ## Status
 
-Early development: the repository is a scaffold and the public API is not published yet. The design, the pinned
-upstream runtime version and the acceptance targets are recorded in [ROADMAP.md](ROADMAP.md).
+Early development: the parser runtime is implemented for Go grammars compiled to the versioned artifact format
+(grammar ABI 15) — grammar loading, parsing from bytes and chunked input, incremental edits, tree, node and
+cursor traversal, changed ranges, typed errors, limits and cancellation. Queries and highlighting, external
+scanners and further grammars are not implemented yet; see [ROADMAP.md](ROADMAP.md) and
+[docs/conformance/ledger.json](docs/conformance/ledger.json).
 
 ## Build & test
 
@@ -43,14 +46,20 @@ The Go minimum is the one stated in the Requirements line of [README.md](README.
 
 ## Architecture
 
-Pre-implementation. Planned packages: the parser runtime (lexer, GLR parser state machine,
-tree, cursor, language ABI), query (compile, captures, predicates, highlights), incremental reparse (`InputEdit`),
-grammar loading and the external scanner interface.
+- Root package `treesitter`: thin public facade — types, options, errors and adapters over the internal engine.
+- `internal/lang` and `internal/lang/codec`: decoded grammar tables and the versioned grammar artifact format.
+- `internal/lex`: lexer and DFA over a chunked random-access source.
+- `internal/tree`: immutable subtree storage, snapshots, edits, changed ranges, nodes and cursors.
+- `internal/parse`: GLR parser engine, reuse, limits, cancellation and the parser session.
+- `internal/parity` and `internal/apicheck`: test-only conformance harness and structural checks.
+- `cmd/treesitter-grammar`: grammar compiler from a generated `parser.c` to the versioned artifact.
+- `testdata/grammar`: pinned Go grammar artifact (test data) used by tests and examples.
 
 ## Links
 
 - [README.md](README.md) — purpose, status, requirements
 - [ROADMAP.md](ROADMAP.md) — vision and non-goals
+- [docs/conformance/ledger.json](docs/conformance/ledger.json) — machine-readable conformance status
 - [CHANGELOG.md](CHANGELOG.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 - [SECURITY.md](SECURITY.md)

@@ -19,8 +19,31 @@
 
 ## Status
 
-Early development: the repository is a scaffold and the public API is not published yet. The design, the
-upstream tree-sitter version and the acceptance targets are recorded in [ROADMAP.md](ROADMAP.md).
+The parser runtime is available for Go grammars compiled to the versioned grammar artifact (grammar ABI 15):
+grammar loading, full and incremental parsing from bytes or chunked input, tree, node and cursor traversal,
+edits and changed ranges, typed errors, resource limits and context cancellation. Queries and highlighting,
+external scanners and further grammars are in development. Feature-level conformance status is tracked in
+[docs/conformance/ledger.json](docs/conformance/ledger.json).
+
+## Quick start
+
+```go
+func parse(src []byte) (*treesitter.Tree, error) {
+	lang, err := treesitter.LoadLanguage(artifact) // built by cmd/treesitter-grammar
+	if err != nil {
+		return nil, err
+	}
+	parser, err := treesitter.NewParser(lang)
+	if err != nil {
+		return nil, err
+	}
+	return parser.Parse(context.Background(), src)
+}
+```
+
+Incremental re-parsing applies `InputEdit` values with `Tree.Edit` or `Tree.EditAll` and then calls
+`Parser.ParseIncremental` with the old tree. The package examples on pkg.go.dev show parsing from chunked
+input, walking with `TreeCursor`, edits, changed ranges and error handling.
 
 ## What it is
 
@@ -32,6 +55,7 @@ scanners. It has no CGO and no dependency on any GUI or editor toolkit, so any G
 ## Documentation
 
 - [ROADMAP.md](ROADMAP.md) — vision, non-goals and the release gates
+- [docs/conformance/ledger.json](docs/conformance/ledger.json) — machine-readable conformance status per feature
 - [CHANGELOG.md](CHANGELOG.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 - [SECURITY.md](SECURITY.md)

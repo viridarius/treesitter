@@ -1,0 +1,18 @@
+# treesitter — Viridarius
+
+> A pure-Go, incremental, tree-sitter-compatible parsing runtime. Zero CGO, neutral API.
+
+## Status
+
+Early development: the repository is a scaffold and the public API is not published yet.
+
+## Docs
+
+- [API Reference](https://pkg.go.dev/github.com/viridarius/treesitter)
+- [README.md](https://github.com/viridarius/treesitter/blob/main/README.md)
+- [ROADMAP.md](https://github.com/viridarius/treesitter/blob/main/ROADMAP.md)
+- [AGENTS.md](https://github.com/viridarius/treesitter/blob/main/AGENTS.md): AI agent instructions
+
+## Organization
+
+- [Viridarius](https://github.com/viridarius)

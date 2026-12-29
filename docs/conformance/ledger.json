@@ -1,0 +1,620 @@
+{
+  "schemaVersion": 1,
+  "project": "github.com/viridarius/treesitter",
+  "updated": "2026-12-29",
+  "description": "Machine-readable conformance ledger: one cell per grammar x feature. Statuses: PASS (verified against the pinned oracle), FAIL, INCONCLUSIVE, NOT_CHECKED (not yet measured in this release), UNSUPPORTED (not implemented; declared capability pending). The ledger carries no silent grey cells: every feature in the product scope is listed with an explicit status.",
+  "oracle": {
+    "name": "tree-sitter",
+    "tag": "v0.27.3",
+    "commit": "a1e07467b9bcfffe154936c496450ef0f7c0e80a"
+  },
+  "corpus": {
+    "manifestSha256": "8a9ad178f06c6b4cce01600d44de13aa30eb5ee62e7a0bc29dc43600002296e7",
+    "note": "Fixed parity corpus pinned during the S1 spike; corpus inputs are distributed privately with the pinned upstream fixtures. Tests under internal/parity skip cleanly when the corpus is absent."
+  },
+  "grammars": [
+    {
+      "language": "go",
+      "repo": "github.com/tree-sitter/tree-sitter-go",
+      "tag": "v0.25.0",
+      "commit": "1547678a9da59885853f5f5cc8a99cc203fa2e2c",
+      "abi": 15,
+      "license": "MIT",
+      "artifact": "testdata/grammar/go.tsgrammar",
+      "artifactSha256": "a156df52d60e31f5dedcf33a7fea0ef59d3070a35179fd0006afb1ba86d96cf5",
+      "artifactBytes": 32921,
+      "sourceSha256": "3dbf6ed1238b5dfcf2be4d2f2d4cb27a14d34f34d7784eccccbfd532fd4a6d85"
+    }
+  ],
+  "cells": [
+    {
+      "caseId": "go.grammar.load-valid",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "grammar-loading",
+      "description": "LoadLanguage decodes the versioned artifact into immutable tables and never references the input bytes.",
+      "inputHash": "artifact:a156df52d60e31f5dedcf33a7fea0ef59d3070a35179fd0006afb1ba86d96cf5",
+      "oracle": "tree-sitter C v0.27.3 TSLanguage tables",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "go test -count=1 ./internal/lang/...",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "internal/lang/codec/codec_test.go",
+          "internal/lang/lang_test.go",
+          "slice_test.go::TestSliceParseAndWalk"
+        ],
+        "artifacts": [
+          {
+            "name": "go.tsgrammar",
+            "sha256": "a156df52d60e31f5dedcf33a7fea0ef59d3070a35179fd0006afb1ba86d96cf5",
+            "bytes": 32921
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "go.grammar.load-malformed",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "grammar-loading",
+      "description": "Malformed artifacts (bad framing or digest, truncation, length/count overflow, table validation failures) return errors matching ErrInvalidGrammar, never a panic or unbounded allocation.",
+      "inputHash": "fuzz-corpus:internal/lang/codec/codec_test.go::FuzzDecode",
+      "oracle": "tree-sitter C v0.27.3 language table invariants",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "go test -count=1 ./internal/lang/codec && go test -run=^$ -fuzz=FuzzDecode -fuzztime=20s ./internal/lang/codec",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "internal/lang/codec/codec_test.go",
+          "slice_test.go::TestSliceGrammarErrors"
+        ],
+        "artifacts": [
+          {
+            "name": "FuzzDecode run: 20 s, 2566585 executions, 0 failures",
+            "note": "seed corpus and mutations: truncations, header mutations, bit flips, overflow counts"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "go.grammar.load-format-version-mismatch",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "grammar-loading",
+      "description": "A well-formed artifact written in an unsupported format version returns *GrammarFormatError (Expected, Actual) matching ErrUnsupportedGrammarFormat, distinct from ErrInvalidGrammar.",
+      "inputHash": "artifact-mutation:format-version-bytes-4..7",
+      "oracle": "format contract: versioned artifact envelope",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "go test -count=1 -run TestSliceGrammarErrors .",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "slice_test.go::TestSliceGrammarErrors",
+          "internal/lang/codec/codec_test.go"
+        ]
+      }
+    },
+    {
+      "caseId": "go.grammar.load-abi-mismatch",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "grammar-loading",
+      "description": "A well-formed artifact whose grammar ABI is outside the supported range returns *GrammarABIError (Min, Max, Actual) matching ErrUnsupportedGrammarABI, distinct from malformed data.",
+      "inputHash": "artifact-mutation:abi-bytes-16..19",
+      "oracle": "grammar ABI 15 for the pinned Go grammar",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "go test -count=1 -run TestSliceGrammarErrors .",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "slice_test.go::TestSliceGrammarErrors",
+          "internal/lang/codec/codec_test.go"
+        ]
+      }
+    },
+    {
+      "caseId": "go.grammar.load-external-scanner-required",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "grammar-loading",
+      "description": "A grammar that declares external tokens without a bound external scanner factory is rejected with ErrExternalScannerRequired.",
+      "inputHash": "n/a: the Go grammar declares no external tokens",
+      "oracle": "tree-sitter C v0.27.3 external scanner contract",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "planned with the external scanner contract (later milestone)",
+      "status": "NOT_CHECKED",
+      "evidence": {
+        "tests": [
+          "slice_test.go::TestSliceExternalScannerRequired (skipped: no external-token grammar in this release)"
+        ],
+        "note": "The loader path exists and is unit-covered inside internal/lang/codec; the public-API case needs a grammar with external tokens."
+      }
+    },
+    {
+      "caseId": "go.grammar.regeneration-deterministic",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "grammar-compiler",
+      "description": "Regenerating the artifact from the pinned upstream parser.c with cmd/treesitter-grammar produces byte-identical output.",
+      "inputHash": "3dbf6ed1238b5dfcf2be4d2f2d4cb27a14d34f34d7784eccccbfd532fd4a6d85",
+      "oracle": "tree-sitter-go v0.25.0 generated parser.c (1547678a9da59885853f5f5cc8a99cc203fa2e2c)",
+      "oraclePin": "1547678a9da59885853f5f5cc8a99cc203fa2e2c",
+      "command": "go test -count=1 ./cmd/treesitter-grammar",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "cmd/treesitter-grammar/main_test.go",
+          "cmd/treesitter-grammar/internal/extract/extract_test.go"
+        ],
+        "artifacts": [
+          {
+            "name": "go.tsgrammar",
+            "sha256": "a156df52d60e31f5dedcf33a7fea0ef59d3070a35179fd0006afb1ba86d96cf5",
+            "bytes": 32921
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "go.parse.fixed-corpus-42",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "parse",
+      "description": "42 fixed Go inputs (11 GLR, 18 invalid, 3 real-world, 9 robustness, 1 UTF-8) parse to byte-identical S-expressions and a byte-identical C-compatible node table; repeated parses are deterministic.",
+      "inputHash": "8a9ad178f06c6b4cce01600d44de13aa30eb5ee62e7a0bc29dc43600002296e7",
+      "oracle": "tree-sitter C v0.27.3 a1e07467",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "go test -count=1 -run '^TestM2OracleParseInputs$' ./internal/parity",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "internal/parity/oracle_m2_test.go::TestM2OracleParseInputs"
+        ],
+        "artifacts": [
+          {
+            "name": "node-table JSONL, 42 inputs (C oracle byte-identical)",
+            "rows": 992824,
+            "bytes": 446642970,
+            "sha256": "033c7f5fd918780be085f5c8791467af6408c3aea3e742e4a2cc00e6e74dc3b8"
+          }
+        ],
+        "note": "42/42 S-expressions equal to the C oracle; determinism 42/42."
+      }
+    },
+    {
+      "caseId": "go.parse.glr-11",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "parse",
+      "description": "11 GLR conflict inputs (8 conflict groups and 3 dynamic-precedence cases) produce S-expressions and node tables equal to the C oracle; GLR firing matches the recorded instrumented C run.",
+      "inputHash": "8a9ad178f06c6b4cce01600d44de13aa30eb5ee62e7a0bc29dc43600002296e7",
+      "oracle": "tree-sitter C v0.27.3 a1e07467",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "go test -count=1 -run '^TestM2OracleGLR$' ./internal/parity",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "internal/parity/oracle_m2_test.go::TestM2OracleGLR"
+        ],
+        "artifacts": [
+          {
+            "name": "per-case node-table rows",
+            "rows": 57,
+            "note": "11 cases; row counts 57, 55, 66, 54, 82, 31, 30, 32, 129, 75, 71; 11/11 equal"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "go.parse.upstream-corpus-67",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "parse",
+      "description": "67 upstream Go grammar corpus runs: conformance 67/67 (7 sexp-fields, 60 sexp-stripped) and a byte-identical C-compatible node table.",
+      "inputHash": "8a9ad178f06c6b4cce01600d44de13aa30eb5ee62e7a0bc29dc43600002296e7",
+      "oracle": "tree-sitter C v0.27.3 a1e07467",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "go test -count=1 -run '^TestM2OracleCorpusTests$' ./internal/parity",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "internal/parity/oracle_m2_test.go::TestM2OracleCorpusTests"
+        ],
+        "artifacts": [
+          {
+            "name": "node-table JSONL, 67 runs (C oracle byte-identical)",
+            "rows": 3550,
+            "bytes": 1491254,
+            "sha256": "d4b4d282d9ee5ec44083a964aea7330ba45f3262a7757c40c9d14cfc4a6fde5b"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "go.parse.robustness-31",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "parse",
+      "description": "31 malformed, adversarial and robustness inputs parse within the default resource safeguards: no panic, hang or out-of-memory failure; outcome classes and output shapes agree with the C baseline.",
+      "inputHash": "8a9ad178f06c6b4cce01600d44de13aa30eb5ee62e7a0bc29dc43600002296e7",
+      "oracle": "tree-sitter C v0.27.3 a1e07467",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "go test -count=1 -run '^TestM5Robustness$' ./internal/parity",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "internal/parity/oracle_m5_test.go::TestM5Robustness"
+        ],
+        "note": "31/31 ok; class agreement 31/31; shape agreement 31/31."
+      }
+    },
+    {
+      "caseId": "go.parse.error-recovery-systematic",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "parse",
+      "description": "Systematic error-recovery parity on malformed Go input beyond the 18 invalid inputs of the fixed corpus (recovered trees, ERROR and MISSING nodes, changed-range consequences).",
+      "inputHash": "n/a: dedicated malformed-input corpus not yet built",
+      "oracle": "tree-sitter C v0.27.3 a1e07467",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "planned: malformed-input parity hardening milestone",
+      "status": "NOT_CHECKED",
+      "evidence": {
+        "note": "The 18 invalid fixed-corpus inputs are covered by go.parse.fixed-corpus-42."
+      }
+    },
+    {
+      "caseId": "go.parse.incremental-30",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "incremental-parse",
+      "description": "30 single-edit incremental steps: incremental reparse equals a fresh full parse and the C oracle on every recorded field; old snapshots stay immutable; reuse counters match the recorded baseline; repeated runs are deterministic.",
+      "inputHash": "f5c4811cf38e5800fae7c3fa64e4d3614c92af7c8970a7c28c32bbea51ab9fba",
+      "oracle": "tree-sitter C v0.27.3 a1e07467",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "go test -count=1 -run '^TestM4' ./internal/parity",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "internal/parity/oracle_m4_test.go::TestM4IncrementalPublicAPI",
+          "internal/parity/oracle_m4_test.go::TestM4IncrementalNodeTablesAndDigests"
+        ],
+        "artifacts": [
+          {
+            "name": "30-step public-API scenario digest (deterministic across runs)",
+            "sha256": "a5e0869ee51e29bfd5e3a9e6e7dac1f48780f0b08ffe04616aff1933772471e1"
+          },
+          {
+            "name": "reuse totals",
+            "note": "reusedNodes=11556 breakdownTop=18 lexed=1183 cachedHits=321"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "go.parse.multi-edit-undo-redo",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "incremental-parse",
+      "description": "Deferred multi-edit and undo/redo incremental sequences compared against the C oracle.",
+      "inputHash": "n/a: sequence corpus not yet built",
+      "oracle": "tree-sitter C v0.27.3 a1e07467",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "planned: incremental hardening milestone",
+      "status": "NOT_CHECKED",
+      "evidence": {
+        "note": "Atomic sequential EditAll and multi-edit correctness are unit-covered; the differential corpus is pending."
+      }
+    },
+    {
+      "caseId": "go.changedranges.structural",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "changed-ranges",
+      "description": "ChangedRanges matches the C v0.27.3 algorithm (structural-only): C-verified cases (comment insertion, statement append, nested insertion, prepended comment) and leaf-only edits that report no ranges.",
+      "inputHash": "artifact:a156df52d60e31f5dedcf33a7fea0ef59d3070a35179fd0006afb1ba86d96cf5",
+      "oracle": "tree-sitter C v0.27.3 a1e07467",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "go test -count=1 ./internal/parse -run TestChangedRanges",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "internal/parse/changed_ranges_test.go",
+          "slice_test.go::TestSliceEditsAndChangedRanges"
+        ],
+        "note": "Structural cases byte-exact against a C oracle built at the pin; leaf-only same-symbol/same-size edits report no ranges in C and here."
+      }
+    },
+    {
+      "caseId": "go.changedranges.included-range-differences",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "changed-ranges",
+      "description": "Changed-range terms caused by a difference between old and new included ranges.",
+      "inputHash": "n/a: included ranges are not configurable in this release",
+      "oracle": "tree-sitter C v0.27.3 a1e07467",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "planned with included ranges",
+      "status": "NOT_CHECKED",
+      "evidence": {}
+    },
+    {
+      "caseId": "go.included-ranges",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "included-ranges",
+      "description": "Parser included-ranges option (restricting the parsed input to sorted, non-overlapping ranges).",
+      "inputHash": "n/a",
+      "oracle": "tree-sitter C v0.27.3 a1e07467",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "not exposed in this release",
+      "status": "UNSUPPORTED",
+      "evidence": {
+        "note": "Deferred from the initial public slice; parser input semantics (not a viewport optimization) planned for a later milestone."
+      }
+    },
+    {
+      "caseId": "go.query.compile-and-execute",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "query",
+      "description": "Query compilation, ordered captures, RemoveMatch, predicates data, byte/point ranges, match limit and work budget.",
+      "inputHash": "n/a: query engine not in this release",
+      "oracle": "tree-sitter C v0.27.3 a1e07467",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "planned: query milestone",
+      "status": "NOT_CHECKED",
+      "evidence": {}
+    },
+    {
+      "caseId": "go.query.highlights-locals-injections",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "highlight",
+      "description": "Highlight queries with predicate evaluation, locals and injections against the pinned highlight oracle.",
+      "inputHash": "n/a: highlight layer not in this release",
+      "oracle": "tree-sitter highlight oracle (Rust host semantics) at tree-sitter v0.27.3",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "planned: query/highlight milestone",
+      "status": "NOT_CHECKED",
+      "evidence": {}
+    },
+    {
+      "caseId": "go.scanners.external",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "external-scanner",
+      "description": "External scanner contract and lifecycle (the Go grammar declares no external tokens; grammars with scanners arrive later).",
+      "inputHash": "n/a: no external-token grammar in this release",
+      "oracle": "tree-sitter C v0.27.3 a1e07467",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "planned: external scanner milestone",
+      "status": "NOT_CHECKED",
+      "evidence": {}
+    },
+    {
+      "caseId": "go.grammar.abi14-other-languages",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "grammar-loading",
+      "description": "Grammar ABI 14 artifacts and further languages beyond the pinned Go grammar.",
+      "inputHash": "n/a: runtime implements ABI 15 only in this release",
+      "oracle": "tree-sitter C v0.27.3 a1e07467",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "planned: language breadth milestone",
+      "status": "NOT_CHECKED",
+      "evidence": {}
+    },
+    {
+      "caseId": "go.contract.language-identity",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "api-contract",
+      "description": "Language identity is the *Language pointer: every language-dependent operation, ChangedRanges, incremental parse and constructor rejects nil, zero/unloaded or foreign languages with ErrLanguageMismatch.",
+      "inputHash": "artifact:a156df52d60e31f5dedcf33a7fea0ef59d3070a35179fd0006afb1ba86d96cf5",
+      "oracle": "ADR-001 public API contract",
+      "oraclePin": "n/a",
+      "command": "go test -count=1 . ./internal/tree ./internal/parse",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "contract_test.go::TestLanguageAndOptionValidation",
+          "slice_test.go::TestSliceTreeErrors",
+          "internal/tree/edit_test.go"
+        ]
+      }
+    },
+    {
+      "caseId": "go.contract.ownership-and-release",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "api-contract",
+      "description": "Incremental parse borrows the old tree; every Tree and Copy is independently releasable; nodes and cursors are non-owning handles with the post-Release matrix (pure accessors return, storage-reading accessors panic with ErrReleasedTree, fallible operations return it).",
+      "inputHash": "artifact:a156df52d60e31f5dedcf33a7fea0ef59d3070a35179fd0006afb1ba86d96cf5",
+      "oracle": "ADR-001 public API contract",
+      "oraclePin": "n/a",
+      "command": "go test -count=1 . ./internal/tree ./internal/parse",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "slice_test.go::TestSliceCopyReleaseIndependence",
+          "contract_test.go::TestReleasedNodeMatrix",
+          "internal/tree/lease_test.go"
+        ]
+      }
+    },
+    {
+      "caseId": "go.contract.node-equality-null",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "api-contract",
+      "description": "The zero Node is the null node; Node is not comparable; Node.Equal is occurrence identity (same tree snapshot and occurrence slot); shared immutable subtrees at different positions are distinct.",
+      "inputHash": "artifact:a156df52d60e31f5dedcf33a7fea0ef59d3070a35179fd0006afb1ba86d96cf5",
+      "oracle": "tree-sitter C v0.27.3 ts_node_eq semantics",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "go test -count=1 . ./internal/tree",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "contract_test.go::TestNullNodeValues",
+          "contract_test.go::TestNullNodeLanguageAccessors",
+          "internal/tree/node_test.go"
+        ]
+      }
+    },
+    {
+      "caseId": "go.contract.reentrancy-and-host-panic",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "api-contract",
+      "description": "Re-entering a Parser returns ErrParserBusy without disturbing the outer parse; host callback panics propagate while the parser cleans up so the next parse matches a fresh parser; no runtime lock is held across host callbacks.",
+      "inputHash": "artifact:a156df52d60e31f5dedcf33a7fea0ef59d3070a35179fd0006afb1ba86d96cf5",
+      "oracle": "ADR-001 public API contract",
+      "oraclePin": "n/a",
+      "command": "go test -count=1 . ./internal/parse",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "slice_test.go::TestSliceInputContractAndErrors",
+          "slice_test.go::TestSliceBusyPrecedesOperandValidation",
+          "internal/parse/contract_test.go"
+        ]
+      }
+    },
+    {
+      "caseId": "go.contract.lease-vs-release",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "api-contract",
+      "description": "Lease acquisition and final Release are serialized: forced-scheduling tests at the four yield points, adversarial loops with and without a live Copy, and recycler reuse show no resurrection, panic or arena corruption; a racing incremental parse yields a valid tree or ErrReleasedTree (never ErrNilTree); a mutation back to check-then-lock fails the tests.",
+      "inputHash": "artifact:a156df52d60e31f5dedcf33a7fea0ef59d3070a35179fd0006afb1ba86d96cf5",
+      "oracle": "ADR-001 public API contract (lease/Release resolution)",
+      "oraclePin": "n/a",
+      "command": "go test -count=1 ./internal/tree ./internal/parse && go test -race -p 1 -count=1 . ./internal/... ./cmd/...",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "internal/tree/lease_test.go::TestForcedScheduleBeforeLockVsRelease",
+          "internal/tree/lease_test.go::TestForcedScheduleAfterRecheckVsRelease",
+          "internal/tree/lease_test.go::TestForcedScheduleReleaseCasBeforeLock",
+          "internal/tree/lease_test.go::TestForcedScheduleAfterAcquireVsRelease",
+          "internal/tree/lease_test.go::TestForcedScheduleAfterAcquireWithLiveCopy",
+          "internal/parse/contract_test.go::TestLeaseAdversarialLoops",
+          "internal/parse/contract_test.go::TestParseIncrementalReleaseBetweenAcquireChecks",
+          "slice_test.go::TestSliceRacingParseIncrementalOutcome"
+        ],
+        "note": "Race run across all packages: 11/11 ok, 0 data races (WSL Ubuntu, Go 1.27.5)."
+      }
+    },
+    {
+      "caseId": "go.contract.edit-validation-atomicity",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "api-contract",
+      "description": "Edit and EditAll validate ordering (including start <= new end), bounds, sequential coordinates and overflow before mutating; EditAll is all-or-nothing; failures leave the tree unchanged.",
+      "inputHash": "artifact:a156df52d60e31f5dedcf33a7fea0ef59d3070a35179fd0006afb1ba86d96cf5",
+      "oracle": "tree-sitter C v0.27.3 ts_tree_edit semantics with validation",
+      "oraclePin": "a1e07467b9bcfffe154936c496450ef0f7c0e80a",
+      "command": "go test -count=1 . ./internal/tree",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "internal/tree/edit_test.go",
+          "internal/tree/edit_test.go::TestEditExtentOverflowRejected",
+          "internal/tree/edit_test.go::TestEditArithmeticExactRepresentablePoints",
+          "slice_test.go::TestSliceEditsAndChangedRanges",
+          "slice_test.go::TestSliceEditOverflowRejected"
+        ]
+      }
+    },
+    {
+      "caseId": "go.contract.limits-and-cancellation",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "api-contract",
+      "description": "Limits bound work operations and node constructions per parse call (zero field = default safeguard, non-zero exact); ErrWorkLimit and ErrNodeLimit abort before the exceeding step; context cancellation yields context errors with precedence and cleans up.",
+      "inputHash": "artifact:a156df52d60e31f5dedcf33a7fea0ef59d3070a35179fd0006afb1ba86d96cf5",
+      "oracle": "ADR-001 public API contract",
+      "oraclePin": "n/a",
+      "command": "go test -count=1 . ./internal/parse",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "slice_test.go::TestSliceLimitsAndContext",
+          "internal/parse/limits_test.go",
+          "internal/parse/contract_test.go"
+        ]
+      }
+    },
+    {
+      "caseId": "go.contract.chunked-input",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "api-contract",
+      "description": "Chunked Input contract: immutable TotalBytes, arbitrary non-monotonic reads including mid-rune offsets, short reads allowed, no whole-source materialization, ErrInvalidInput and ErrRangeOverflow classes; chunked parse equals byte parse.",
+      "inputHash": "artifact:a156df52d60e31f5dedcf33a7fea0ef59d3070a35179fd0006afb1ba86d96cf5",
+      "oracle": "ADR-001 public API contract (chunked input)",
+      "oraclePin": "n/a",
+      "command": "go test -count=1 . ./internal/lex",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "slice_test.go::TestSliceParseInputChunked",
+          "slice_test.go::TestSliceInputContractAndErrors",
+          "slice_test.go::TestSliceInputLengthErrorsPrecedeParseLimits",
+          "internal/lex/source_test.go"
+        ]
+      }
+    },
+    {
+      "caseId": "go.contract.race-safety",
+      "grammar": "go",
+      "abi": 15,
+      "semanticProfile": "compatibility",
+      "feature": "api-contract",
+      "description": "Concurrent read-only use of an unmodified Tree and the lease/Release and recycler paths are race-free under the Go race detector.",
+      "inputHash": "artifact:a156df52d60e31f5dedcf33a7fea0ef59d3070a35179fd0006afb1ba86d96cf5",
+      "oracle": "Go race detector",
+      "oraclePin": "go1.27.5",
+      "command": "go test -race -p 1 -count=1 -timeout=1800s . ./internal/... ./cmd/...",
+      "status": "PASS",
+      "evidence": {
+        "tests": [
+          "slice_test.go",
+          "internal/tree/lease_test.go",
+          "internal/parse/contract_test.go"
+        ],
+        "note": "11/11 packages ok under -race, 0 data races (WSL Ubuntu, Go 1.27.5)."
+      }
+    }
+  ]
+}

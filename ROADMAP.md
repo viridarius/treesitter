@@ -21,6 +21,15 @@ The parity gate is a fixed protocol: a pinned upstream release, pinned grammar a
 corpus on fixed hosts with one harness, a C baseline, every critical-feature case passing, thresholds
 measured relative to that baseline, and provenance and licence records.
 
+## Status
+
+The parsing foundation is in place: the public `treesitter` package over internal engine packages — grammar
+loading from the versioned artifact, parsing from bytes and chunked input, incremental edits, tree, node and
+cursor traversal, changed ranges, typed errors, limits and cancellation — the grammar compiler
+`cmd/treesitter-grammar`, and a pinned Go grammar artifact for tests. Queries and highlighting, external
+scanners, further grammars and systematic error-recovery hardening are the next milestones. Feature-level
+conformance is recorded in [docs/conformance/ledger.json](docs/conformance/ledger.json).
+
 ## Non-goals
 
 - **Not a CGO binding or a wrapper over another runtime.** No cgo, no WASM host, no foreign process behind

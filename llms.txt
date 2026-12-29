@@ -4,13 +4,16 @@
 
 ## Status
 
-Early development: the repository is a scaffold and the public API is not published yet.
+Early development: the parser runtime is available for Go grammars (grammar ABI 15) — grammar loading,
+parsing from bytes and chunked input, incremental edits, tree, node and cursor traversal, changed ranges.
+Queries, highlighting, external scanners and further grammars are in development.
 
 ## Docs
 
 - [API Reference](https://pkg.go.dev/github.com/viridarius/treesitter)
 - [README.md](https://github.com/viridarius/treesitter/blob/main/README.md)
 - [ROADMAP.md](https://github.com/viridarius/treesitter/blob/main/ROADMAP.md)
+- [Conformance ledger](https://github.com/viridarius/treesitter/blob/main/docs/conformance/ledger.json)
 - [AGENTS.md](https://github.com/viridarius/treesitter/blob/main/AGENTS.md): AI agent instructions
 
 ## Organization
